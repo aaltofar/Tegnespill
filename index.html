@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tegnespill</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" id="tabNew">Nytt spill</button>
+            <button class="tab" id="tabHistory">Alle tegninger</button>
+        </div>
+
+        <div id="startScreen" class="screen active">
+            <div class="start-content">
+                <h1>Line og Marius sitt superfantastiske tegnespill</h1>
+                <input
+                    type="text"
+                    id="drawingSubject"
+                    placeholder="Hva skal dere tegne?"
+                    autocomplete="off"
+                >
+                <div class="timer-setting">
+                    <label>Tegnetid (minutter):</label>
+                    <div class="timer-selector">
+                        <button type="button" id="decreaseTimer" class="timer-btn">−</button>
+                        <span id="timerValue" class="timer-value">3</span>
+                        <button type="button" id="increaseTimer" class="timer-btn">+</button>
+                    </div>
+                </div>
+                <button id="startBtn" class="btn-primary">Start tegning</button>
+            </div>
+        </div>
+
+        <div id="drawingScreen" class="screen">
+            <div class="drawing-content">
+                <h2 id="subjectDisplay"></h2>
+                <div class="timer-container">
+                    <div class="timer" id="timer">3:00</div>
+                    <p class="timer-label">Tegnetid!</p>
+                </div>
+                <button id="skipTimerBtn" class="btn-secondary">Ferdig?</button>
+            </div>
+        </div>
+
+        <div id="captureScreen" class="screen">
+            <div class="capture-content">
+                <h2>Ta bilde av tegningene</h2>
+                <p class="instruction">Ta bilder av begge tegningene</p>
+
+                <div class="camera-container">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+
+                <div class="photo-count">
+                    <span id="photoCounter">0/2 bilder tatt</span>
+                </div>
+
+                <div class="button-group">
+                    <button id="captureBtn" class="btn-primary">Ta bilde</button>
+                    <button id="finishBtn" class="btn-secondary" style="display: none;">Se tegningene</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="galleryScreen" class="screen">
+            <h2>Deres tegninger</h2>
+            <p class="subtitle" id="gallerySubject"></p>
+
+            <div class="gallery" id="gallery"></div>
+
+            <div class="button-group">
+                <button id="downloadBtn" class="btn-secondary">Last ned alle</button>
+                <button id="newGameBtn" class="btn-primary">Tegn noe nytt</button>
+            </div>
+        </div>
+
+        <div id="historyScreen" class="screen">
+            <h2>Alle tegninger</h2>
+            <p class="subtitle">Historikk</p>
+
+            <div id="historyContainer"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
