@@ -11,7 +11,6 @@ const drawingScreen = document.getElementById('drawingScreen');
 const captureScreen = document.getElementById('captureScreen');
 const galleryScreen = document.getElementById('galleryScreen');
 
-const drawingSubjectInput = document.getElementById('drawingSubject');
 const timerValue = document.getElementById('timerValue');
 const decreaseTimer = document.getElementById('decreaseTimer');
 const increaseTimer = document.getElementById('increaseTimer');
@@ -35,7 +34,18 @@ const historyScreen = document.getElementById('historyScreen');
 const historyContainer = document.getElementById('historyContainer');
 
 const tabNew = document.getElementById('tabNew');
+const tabWordBank = document.getElementById('tabWordBank');
 const tabHistory = document.getElementById('tabHistory');
+
+const wordBankScreen = document.getElementById('wordBankScreen');
+const currentWord = document.getElementById('currentWord');
+const pickWordBtn = document.getElementById('pickWordBtn');
+const newWordInput = document.getElementById('newWordInput');
+const addWordBtn = document.getElementById('addWordBtn');
+const aiPromptInput = document.getElementById('aiPromptInput');
+const generateWordsBtn = document.getElementById('generateWordsBtn');
+const aiStatus = document.getElementById('aiStatus');
+const wordList = document.getElementById('wordList');
 
 function showScreen(screen) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -63,9 +73,9 @@ increaseTimer.addEventListener('click', () => {
 });
 
 startBtn.addEventListener('click', () => {
-    const subject = drawingSubjectInput.value.trim();
-    if (!subject) {
-        drawingSubjectInput.focus();
+    const subject = currentWord.textContent.trim();
+    if (!subject || subject === 'Klikk for å velge ord') {
+        alert('Velg et ord først!');
         return;
     }
 
@@ -79,11 +89,6 @@ startBtn.addEventListener('click', () => {
     startTimer();
 });
 
-drawingSubjectInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        startBtn.click();
-    }
-});
 
 function startTimer() {
     timerDisplay.textContent = formatTime(timeRemaining);
@@ -210,7 +215,7 @@ downloadBtn.addEventListener('click', () => {
 newGameBtn.addEventListener('click', () => {
     drawingSubject = '';
     capturedPhotos = [];
-    drawingSubjectInput.value = '';
+    currentWord.textContent = 'Klikk for å velge ord';
     photoCounter.textContent = '0/2 bilder tatt';
     captureBtn.textContent = 'Ta bilde';
     finishBtn.style.display = 'none';
@@ -218,15 +223,15 @@ newGameBtn.addEventListener('click', () => {
     stopCamera();
 
     tabNew.classList.add('active');
+    tabWordBank.classList.remove('active');
     tabHistory.classList.remove('active');
 
     showScreen(startScreen);
-    drawingSubjectInput.focus();
 });
 
 function initDB() {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open('TegnespillDB', 1);
+        const request = indexedDB.open('TegnespillDB', 2);
 
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
@@ -239,6 +244,10 @@ function initDB() {
             if (!db.objectStoreNames.contains('drawings')) {
                 const objectStore = db.createObjectStore('drawings', { keyPath: 'id', autoIncrement: true });
                 objectStore.createIndex('timestamp', 'timestamp', { unique: false });
+            }
+            if (!db.objectStoreNames.contains('words')) {
+                const wordsStore = db.createObjectStore('words', { keyPath: 'id', autoIncrement: true });
+                wordsStore.createIndex('word', 'word', { unique: false });
             }
         };
     });
@@ -296,21 +305,170 @@ async function deleteDrawing(id) {
 
 window.addEventListener('load', async () => {
     await initDB();
-    drawingSubjectInput.focus();
 });
 
 tabNew.addEventListener('click', () => {
     tabNew.classList.add('active');
+    tabWordBank.classList.remove('active');
     tabHistory.classList.remove('active');
     showScreen(startScreen);
+});
+
+tabWordBank.addEventListener('click', async () => {
+    tabWordBank.classList.add('active');
+    tabNew.classList.remove('active');
+    tabHistory.classList.remove('active');
+    await displayWordBank();
+    showScreen(wordBankScreen);
 });
 
 tabHistory.addEventListener('click', async () => {
     tabHistory.classList.add('active');
     tabNew.classList.remove('active');
+    tabWordBank.classList.remove('active');
     await displayHistory();
     showScreen(historyScreen);
 });
+
+async function getWords() {
+    if (!db) return [];
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['words'], 'readonly');
+        const objectStore = transaction.objectStore('words');
+        const request = objectStore.getAll();
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function addWord(word) {
+    if (!db) return;
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['words'], 'readwrite');
+        const objectStore = transaction.objectStore('words');
+        const request = objectStore.add({ word: word, timestamp: Date.now() });
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function deleteWord(id) {
+    if (!db) return;
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['words'], 'readwrite');
+        const objectStore = transaction.objectStore('words');
+        const request = objectStore.delete(id);
+
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+    });
+}
+
+pickWordBtn.addEventListener('click', async () => {
+    const words = await getWords();
+    if (words.length === 0) {
+        alert('Legg til ord i ordbanken først!');
+        tabWordBank.click();
+        return;
+    }
+    const randomWord = words[Math.floor(Math.random() * words.length)];
+    currentWord.textContent = randomWord.word;
+});
+
+addWordBtn.addEventListener('click', async () => {
+    const word = newWordInput.value.trim();
+    if (!word) return;
+
+    await addWord(word);
+    newWordInput.value = '';
+    await displayWordBank();
+});
+
+newWordInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+        addWordBtn.click();
+    }
+});
+
+generateWordsBtn.addEventListener('click', async () => {
+    const prompt = aiPromptInput.value.trim();
+    if (!prompt) return;
+
+    aiStatus.textContent = 'Genererer ord...';
+    aiStatus.className = 'ai-status loading';
+    generateWordsBtn.disabled = true;
+
+    try {
+        const response = await fetch('YOUR_CLOUDFLARE_WORKER_URL', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+        });
+
+        if (!response.ok) throw new Error('AI request failed');
+
+        const data = await response.json();
+
+        for (const word of data.words) {
+            await addWord(word);
+        }
+
+        aiStatus.textContent = `${data.words.length} ord lagt til!`;
+        aiStatus.className = 'ai-status success';
+        aiPromptInput.value = '';
+        await displayWordBank();
+
+        setTimeout(() => {
+            aiStatus.textContent = '';
+            aiStatus.className = 'ai-status';
+        }, 3000);
+    } catch (error) {
+        aiStatus.textContent = 'Feil ved generering. Prøv igjen.';
+        aiStatus.className = 'ai-status error';
+        setTimeout(() => {
+            aiStatus.textContent = '';
+            aiStatus.className = 'ai-status';
+        }, 3000);
+    } finally {
+        generateWordsBtn.disabled = false;
+    }
+});
+
+async function displayWordBank() {
+    const words = await getWords();
+    wordList.innerHTML = '';
+
+    if (words.length === 0) {
+        wordList.innerHTML = '<p class="instruction">Ingen ord ennå. Legg til manuelt eller generer med AI!</p>';
+        return;
+    }
+
+    words.forEach((wordObj) => {
+        const item = document.createElement('div');
+        item.className = 'word-item';
+
+        const text = document.createElement('span');
+        text.className = 'word-text';
+        text.textContent = wordObj.word;
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'word-delete';
+        deleteBtn.textContent = 'Slett';
+        deleteBtn.onclick = async () => {
+            await deleteWord(wordObj.id);
+            await displayWordBank();
+        };
+
+        item.appendChild(text);
+        item.appendChild(deleteBtn);
+        wordList.appendChild(item);
+    });
+}
 
 async function displayHistory() {
     const drawings = await getAllDrawings();

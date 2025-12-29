@@ -10,18 +10,17 @@
     <div class="container">
         <div class="tabs">
             <button class="tab active" id="tabNew">Nytt spill</button>
+            <button class="tab" id="tabWordBank">Ordbank</button>
             <button class="tab" id="tabHistory">Alle tegninger</button>
         </div>
 
         <div id="startScreen" class="screen active">
             <div class="start-content">
                 <h1>Line og Marius sitt superfantastiske tegnespill</h1>
-                <input
-                    type="text"
-                    id="drawingSubject"
-                    placeholder="Hva skal dere tegne?"
-                    autocomplete="off"
-                >
+                <div class="word-display">
+                    <div class="current-word" id="currentWord">Klikk for å velge ord</div>
+                    <button id="pickWordBtn" class="btn-secondary">Velg tilfeldig ord</button>
+                </div>
                 <div class="timer-setting">
                     <label>Tegnetid (minutter):</label>
                     <div class="timer-selector">
@@ -76,6 +75,27 @@
                 <button id="downloadBtn" class="btn-secondary">Last ned alle</button>
                 <button id="newGameBtn" class="btn-primary">Tegn noe nytt</button>
             </div>
+        </div>
+
+        <div id="wordBankScreen" class="screen">
+            <h2>Ordbank</h2>
+            <p class="subtitle">Administrer ord å tegne</p>
+
+            <div class="word-bank-controls">
+                <div class="manual-add">
+                    <input type="text" id="newWordInput" placeholder="Legg til nytt ord...">
+                    <button id="addWordBtn" class="btn-primary">Legg til</button>
+                </div>
+
+                <div class="ai-generate">
+                    <input type="text" id="aiPromptInput" placeholder="F.eks: Zelda, Pokemon, Mat...">
+                    <button id="generateWordsBtn" class="btn-secondary">Generer 10 ord med AI</button>
+                </div>
+
+                <div id="aiStatus" class="ai-status"></div>
+            </div>
+
+            <div class="word-list" id="wordList"></div>
         </div>
 
         <div id="historyScreen" class="screen">
