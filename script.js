@@ -38,8 +38,6 @@ const tabWordBank = document.getElementById('tabWordBank');
 const tabHistory = document.getElementById('tabHistory');
 
 const wordBankScreen = document.getElementById('wordBankScreen');
-const currentWord = document.getElementById('currentWord');
-const pickWordBtn = document.getElementById('pickWordBtn');
 const newWordInput = document.getElementById('newWordInput');
 const addWordBtn = document.getElementById('addWordBtn');
 const aiPromptInput = document.getElementById('aiPromptInput');
@@ -72,18 +70,24 @@ increaseTimer.addEventListener('click', () => {
     }
 });
 
-startBtn.addEventListener('click', () => {
-    const subject = currentWord.textContent.trim();
-    if (!subject || subject === 'Klikk for å velge ord') {
-        alert('Velg et ord først!');
+startBtn.addEventListener('click', async () => {
+    const words = await getWords();
+    if (words.length === 0) {
+        alert('Legg til ord i ordbanken først!');
+        tabWordBank.click();
         return;
     }
+
+    const randomIndex = Math.floor(Math.random() * words.length);
+    const selectedWord = words[randomIndex];
+
+    await deleteWord(selectedWord.id);
 
     const minutes = parseInt(timerValue.textContent) || 3;
     timeRemaining = minutes * 60;
     timerDuration = minutes;
 
-    drawingSubject = subject;
+    drawingSubject = selectedWord.word;
     subjectDisplay.textContent = drawingSubject;
     showScreen(drawingScreen);
     startTimer();
@@ -215,7 +219,6 @@ downloadBtn.addEventListener('click', () => {
 newGameBtn.addEventListener('click', () => {
     drawingSubject = '';
     capturedPhotos = [];
-    currentWord.textContent = 'Klikk for å velge ord';
     photoCounter.textContent = '0/2 bilder tatt';
     captureBtn.textContent = 'Ta bilde';
     finishBtn.style.display = 'none';
@@ -369,17 +372,6 @@ async function deleteWord(id) {
     });
 }
 
-pickWordBtn.addEventListener('click', async () => {
-    const words = await getWords();
-    if (words.length === 0) {
-        alert('Legg til ord i ordbanken først!');
-        tabWordBank.click();
-        return;
-    }
-    const randomWord = words[Math.floor(Math.random() * words.length)];
-    currentWord.textContent = randomWord.word;
-});
-
 addWordBtn.addEventListener('click', async () => {
     const word = newWordInput.value.trim();
     if (!word) return;
@@ -404,15 +396,22 @@ generateWordsBtn.addEventListener('click', async () => {
     generateWordsBtn.disabled = true;
 
     try {
-        const response = await fetch('YOUR_CLOUDFLARE_WORKER_URL', {
+        const response = await fetch('https://tegnespill-ai.marius-aalto.workers.dev', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ prompt })
         });
 
-        if (!response.ok) throw new Error('AI request failed');
+        let data;
+        try {
+            data = await response.json();
+        } catch (e) {
+            throw new Error(`Invalid response from server (status ${response.status})`);
+        }
 
-        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || `Server error: ${response.status}`);
+        }
 
         for (const word of data.words) {
             await addWord(word);
@@ -428,12 +427,13 @@ generateWordsBtn.addEventListener('click', async () => {
             aiStatus.className = 'ai-status';
         }, 3000);
     } catch (error) {
-        aiStatus.textContent = 'Feil ved generering. Prøv igjen.';
+        console.error('AI Generation Error:', error);
+        aiStatus.textContent = `Feil: ${error.message}`;
         aiStatus.className = 'ai-status error';
         setTimeout(() => {
             aiStatus.textContent = '';
             aiStatus.className = 'ai-status';
-        }, 3000);
+        }, 5000);
     } finally {
         generateWordsBtn.disabled = false;
     }

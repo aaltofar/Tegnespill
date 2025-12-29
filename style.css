@@ -385,25 +385,6 @@ input[type="number"]:focus {
     text-align: center;
 }
 
-.word-display {
-    margin-bottom: 30px;
-}
-
-.current-word {
-    font-size: 2em;
-    font-weight: bold;
-    color: #d4b3e8;
-    padding: 30px;
-    background: #1a1a1a;
-    border: 2px solid #3a3a3a;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    min-height: 100px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .word-bank-controls {
     max-width: 800px;
     margin: 0 auto 40px;
