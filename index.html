@@ -43,12 +43,14 @@
         <div id="captureScreen" class="screen">
             <div class="capture-content">
                 <h2>Ta bilde av tegningene</h2>
-                <p class="instruction">Ta bilder av begge tegningene</p>
+                <p class="instruction" id="captureInstruction">Ta bilder av begge tegningene</p>
 
                 <div class="camera-container">
                     <video id="video" autoplay playsinline></video>
                     <canvas id="canvas" style="display: none;"></canvas>
                 </div>
+
+                <div class="thumbnails-container" id="thumbnailsContainer"></div>
 
                 <div class="photo-count">
                     <span id="photoCounter">0/2 bilder tatt</span>
@@ -56,7 +58,7 @@
 
                 <div class="button-group">
                     <button id="captureBtn" class="btn-primary">Ta bilde</button>
-                    <button id="finishBtn" class="btn-secondary" style="display: none;">Se tegningene</button>
+                    <button id="finishBtn" class="btn-primary" style="display: none;">Nytt spill</button>
                 </div>
             </div>
         </div>

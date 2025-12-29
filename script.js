@@ -24,6 +24,8 @@ const canvas = document.getElementById('canvas');
 const captureBtn = document.getElementById('captureBtn');
 const finishBtn = document.getElementById('finishBtn');
 const photoCounter = document.getElementById('photoCounter');
+const thumbnailsContainer = document.getElementById('thumbnailsContainer');
+const captureInstruction = document.getElementById('captureInstruction');
 
 const gallery = document.getElementById('gallery');
 const gallerySubject = document.getElementById('gallerySubject');
@@ -143,12 +145,16 @@ function stopCamera() {
     }
 }
 
-captureBtn.addEventListener('click', () => {
+captureBtn.addEventListener('click', async () => {
     if (capturedPhotos.length >= 2 && captureBtn.textContent === 'Ta bilde på nytt') {
         capturedPhotos.pop();
+        const lastThumb = thumbnailsContainer.lastElementChild;
+        if (lastThumb) thumbnailsContainer.removeChild(lastThumb);
         photoCounter.textContent = `${capturedPhotos.length}/2 bilder tatt`;
         captureBtn.textContent = 'Ta bilde';
         finishBtn.style.display = 'none';
+        video.style.display = 'block';
+        captureInstruction.style.display = 'block';
         return;
     }
 
@@ -166,11 +172,25 @@ captureBtn.addEventListener('click', () => {
     const imageData = canvas.toDataURL('image/jpeg', 0.9);
     capturedPhotos.push(imageData);
 
+    const thumbItem = document.createElement('div');
+    thumbItem.className = 'thumbnail-item';
+    const img = document.createElement('img');
+    img.src = imageData;
+    const label = document.createElement('div');
+    label.className = 'thumbnail-label';
+    label.textContent = `Tegning ${capturedPhotos.length}`;
+    thumbItem.appendChild(img);
+    thumbItem.appendChild(label);
+    thumbnailsContainer.appendChild(thumbItem);
+
     photoCounter.textContent = `${capturedPhotos.length}/2 bilder tatt`;
 
     if (capturedPhotos.length >= 2) {
-        finishBtn.style.display = 'block';
+        video.style.display = 'none';
+        captureInstruction.style.display = 'none';
         captureBtn.textContent = 'Ta bilde på nytt';
+        await saveDrawing();
+        finishBtn.style.display = 'block';
     }
 
     canvas.style.display = 'block';
@@ -179,11 +199,23 @@ captureBtn.addEventListener('click', () => {
     }, 100);
 });
 
-finishBtn.addEventListener('click', async () => {
+finishBtn.addEventListener('click', () => {
+    drawingSubject = '';
+    capturedPhotos = [];
+    photoCounter.textContent = '0/2 bilder tatt';
+    captureBtn.textContent = 'Ta bilde';
+    finishBtn.style.display = 'none';
+    thumbnailsContainer.innerHTML = '';
+    video.style.display = 'block';
+    captureInstruction.style.display = 'block';
+
     stopCamera();
-    await saveDrawing();
-    displayGallery();
-    showScreen(galleryScreen);
+
+    tabNew.classList.add('active');
+    tabWordBank.classList.remove('active');
+    tabHistory.classList.remove('active');
+
+    showScreen(startScreen);
 });
 
 function displayGallery() {
@@ -222,6 +254,9 @@ newGameBtn.addEventListener('click', () => {
     photoCounter.textContent = '0/2 bilder tatt';
     captureBtn.textContent = 'Ta bilde';
     finishBtn.style.display = 'none';
+    thumbnailsContainer.innerHTML = '';
+    video.style.display = 'block';
+    captureInstruction.style.display = 'block';
 
     stopCamera();
 
